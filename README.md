@@ -16,7 +16,7 @@ Swap neighbouring sea creatures to line up three or more of a kind. Each tide ha
 | --- | --- |
 | Arrow keys / WASD | Move the cursor |
 | Space / Enter | Pick up a creature, then press an arrow to swap it |
-| H | Show a hint |
-| R | Restart the current tide |
+| H or **Hint** button | Show a hint |
+| R or **Restart tide** button | Restart the current tide |
 | Esc | Drop the creature you picked up |
-| Mouse | Click two neighbours, or drag one onto another |
+| Mouse or touch | Tap two neighbours, or drag one onto another |

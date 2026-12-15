@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Coral Cascade</title>
-<meta name="claude:search" content="Coral Cascade is a browser match-three puzzle game set on a glowing coral reef. Swap neighbouring sea creatures with the arrow keys or mouse to line up three or more, set off chain reactions, and reach each level's score before the moves run out. It is a gem-swapping puzzler in the style of classic early-2000s casual games.">
+<meta name="claude:search" content="Coral Cascade is a browser match-three puzzle game set on a glowing coral reef. Swap neighbouring sea creatures with the arrow keys, mouse or touch to line up three or more, set off chain reactions, and reach each level's score before the moves run out. It is a gem-swapping puzzler in the style of classic early-2000s casual games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -15,7 +15,11 @@ header{width:100%;max-width:980px;padding:18px 16px 6px;display:flex;align-items
 h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:800;color:var(--accent);text-shadow:0 3px 0 #a3501f,0 6px 18px rgba(0,0,0,.4)}
 header p{margin:0;color:var(--muted)}
 main{width:100%;max-width:980px;padding:8px 16px 24px;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:20px;align-items:start}
-@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}aside{grid-template-columns:repeat(2,minmax(0,1fr))}.wide{grid-column:1/-1}}
+.tools{display:flex;gap:12px;margin-top:12px}
+.tools button{flex:1;background:#0f5f7a;color:var(--ink);box-shadow:0 4px 0 #063b52}
+.tools button:active{box-shadow:0 2px 0 #063b52}
+.tools button:disabled{opacity:.5;cursor:default}
 .tank{position:relative;border-radius:22px;padding:12px;background:linear-gradient(160deg,#0e6b86,#063b52);box-shadow:inset 0 0 0 3px #1592b3,0 18px 40px rgba(0,0,0,.45)}
 canvas{display:block;width:100%;aspect-ratio:1;border-radius:14px;background:#03344a;touch-action:none;outline:none}
 canvas:focus-visible{box-shadow:0 0 0 3px var(--accent)}
@@ -45,6 +49,7 @@ aside{display:grid;gap:12px}
   <p>Line up three sea creatures to fill the reef. Beat three tides before your moves run out.</p>
 </header>
 <main>
+  <div>
   <div class="tank">
     <canvas id="cv" tabindex="0" aria-label="Game board. Use arrow keys to move, Space to pick up a creature, then an arrow to swap."></canvas>
     <div class="combo" id="combo"></div>
@@ -54,20 +59,25 @@ aside{display:grid;gap:12px}
       <button id="ovB">Dive in</button>
     </div>
   </div>
+  <div class="tools">
+    <button id="hintB" type="button">Hint</button>
+    <button id="resetB" type="button">Restart tide</button>
+  </div>
+  </div>
   <aside>
     <div class="card"><div class="label">Tide</div><div class="big" id="lvl">1 of 3</div></div>
-    <div class="card">
+    <div class="card"><div class="label">Moves left</div><div class="big" id="mv">0</div></div>
+    <div class="card wide">
       <div class="row"><div><div class="label">Score</div><div class="big" id="sc">0</div></div><div style="text-align:right"><div class="label">Target</div><div class="big" id="tg">0</div></div></div>
       <div class="bar"><i id="pb"></i></div>
     </div>
-    <div class="card"><div class="label">Moves left</div><div class="big" id="mv">0</div></div>
-    <div class="card">
+    <div class="card wide">
       <div class="label">Controls</div>
       <ul class="keys">
         <li><b>Arrow keys</b> move the cursor</li>
         <li><b>Space</b> or <b>Enter</b> picks up a creature, then an <b>arrow</b> swaps it</li>
-        <li><b>H</b> shows a hint, <b>R</b> restarts the tide</li>
-        <li>Mouse: click two neighbours, or drag</li>
+        <li><b>H</b> or the <b>Hint</b> button shows a hint, <b>R</b> or <b>Restart tide</b> starts the tide over</li>
+        <li>Mouse or touch: tap two neighbours, or drag one onto another</li>
       </ul>
     </div>
   </aside>
@@ -115,7 +125,7 @@ function findMove(){
 
 function startLevel(i){
   level=i; score=0; moves=LEVELS[i].moves; sel=null; hint=null; combo=0;
-  makeBoard(); state='fall'; pending='settle'; ov.classList.remove('show'); cv.focus(); hud();
+  makeBoard(); state='fall'; pending='settle'; ov.classList.remove('show'); cv.focus({preventScroll:true}); hud();
 }
 
 function hud(){
@@ -260,7 +270,7 @@ function draw(){
   ctx.strokeStyle='rgba(200,250,255,.35)';ctx.lineWidth=1;for(const b of bubbles){b.y-=b.v*.016;if(b.y<-.05){b.y=1.05;b.x=Math.random()}ctx.beginPath();ctx.arc(b.x*size+Math.sin(t+b.y*9)*4,b.y*size,b.r,0,7);ctx.stroke()}
   ctx.save(); ctx.beginPath(); ctx.rect(0,0,size,size); ctx.clip();
   // hint glow
-  if(hint&&hintT>0){for(const h of hint){ctx.fillStyle='rgba(255,179,71,'+(.25+.2*Math.sin(t*8))+')';ctx.fillRect(h.c*cell+3,h.r*cell+3,cell-6,cell-6)}}
+  if(hint&&hintT>0){for(const h of hint){ctx.fillStyle='rgba(255,179,71,'+(.45+.2*Math.sin(t*8))+')';ctx.fillRect(h.c*cell+3,h.r*cell+3,cell-6,cell-6)}}
   if(sel){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(sel.c*cell,sel.r*cell,cell,cell)}
   for(const row of grid)for(const T of row){if(!T)continue;const bob=state==='idle'?Math.sin(t*2+T.c*.7+T.r)*cell*.02:0;drawCreature(T.t,(T.x+.5)*cell,(T.y+.5)*cell+bob,T.s*(sel&&sel.r===T.r&&sel.c===T.c?1.1+Math.sin(t*10)*.05:1),T.c+T.r)}
   for(const p of parts){ctx.globalAlpha=Math.max(0,p.l);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x*cell,p.y*cell,cell*.06,0,7);ctx.fill()}
@@ -280,9 +290,13 @@ window.addEventListener('keydown',e=>{
     if(sel){trySwap(sel,n);cur=n;sel=null}else{cur=n;beep(700,.03,'sine',.02)}return}
   if(k===' '||k==='Enter'){e.preventDefault();if(state!=='idle')return;sel=sel?null:{...cur};beep(sel?600:400,.05);return}
   if(k==='Escape'){sel=null;return}
-  if(k==='h'&&state==='idle'){hint=findMove();hintT=2;return}
-  if(k==='r'){startLevel(level)}
+  if(k==='h'){doHint();return}
+  if(k==='r'){doReset()}
 });
+function doHint(){if(state!=='idle')return;hint=findMove();hintT=2;if(hint)cur={...hint[0]};beep(800,.06,'sine',.04)}
+function doReset(){if(state==='menu'||state==='over')return;startLevel(level)}
+$('hintB').addEventListener('click',()=>{doHint();cv.focus({preventScroll:true})});
+$('resetB').addEventListener('click',()=>{doReset();cv.focus({preventScroll:true})});
 let drag=null;
 function cellAt(e){const r=cv.getBoundingClientRect();return {c:Math.floor((e.clientX-r.left)/r.width*N),r:Math.floor((e.clientY-r.top)/r.height*N)}}
 cv.addEventListener('pointerdown',e=>{if(state!=='idle')return;const p=cellAt(e);if(p.r<0||p.r>=N||p.c<0||p.c>=N)return;cur=p;
@@ -293,7 +307,7 @@ cv.addEventListener('pointermove',e=>{if(!drag||state!=='idle')return;const dx=e
 window.addEventListener('pointerup',()=>drag=null);
 
 makeBoard(); hud(); requestAnimationFrame(loop);
-window.__game={get state(){return state},get score(){return score},get moves(){return moves},findMove,trySwap,startLevel,LEVELS};
+window.__game={get state(){return state},get score(){return score},get moves(){return moves},findMove,trySwap,startLevel,LEVELS,get hint(){return hint}};
 }
 </script>
 </body>
