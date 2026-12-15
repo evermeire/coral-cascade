@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coral Cascade</title>
+<meta name="claude:search" content="Coral Cascade is a browser match-three puzzle game set on a glowing coral reef. Swap neighbouring sea creatures with the arrow keys or mouse to line up three or more, set off chain reactions, and reach each level's score before the moves run out. It is a gem-swapping puzzler in the style of classic early-2000s casual games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#04263a;--deep:#021827;--ink:#e9fbff;--muted:#8fc7d6;--accent:#ffb347;--coral:#ff6f61}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 0%,#0b5671 0%,var(--bg) 45%,var(--deep) 100%);color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;align-items:center}
+header{width:100%;max-width:980px;padding:18px 16px 6px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:800;color:var(--accent);text-shadow:0 3px 0 #a3501f,0 6px 18px rgba(0,0,0,.4)}
+header p{margin:0;color:var(--muted)}
+main{width:100%;max-width:980px;padding:8px 16px 24px;display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:20px;align-items:start}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+.tank{position:relative;border-radius:22px;padding:12px;background:linear-gradient(160deg,#0e6b86,#063b52);box-shadow:inset 0 0 0 3px #1592b3,0 18px 40px rgba(0,0,0,.45)}
+canvas{display:block;width:100%;aspect-ratio:1;border-radius:14px;background:#03344a;touch-action:none;outline:none}
+canvas:focus-visible{box-shadow:0 0 0 3px var(--accent)}
+.overlay{position:absolute;inset:12px;border-radius:14px;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;background:rgba(2,24,39,.82);backdrop-filter:blur(3px)}
+.overlay.show{display:flex}
+.overlay h2{margin:0 0 6px;font-size:clamp(30px,5vw,44px);line-height:1.05;color:var(--accent)}
+.overlay p{margin:0 0 16px;max-width:34ch;color:var(--ink)}
+button{font:inherit;font-weight:700;font-size:18px;min-height:44px;padding:6px 22px;border:0;border-radius:999px;background:var(--accent);color:#3a1a00;cursor:pointer;box-shadow:0 4px 0 #b86b16}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 #b86b16}
+aside{display:grid;gap:12px}
+.card{background:rgba(3,40,58,.75);border-radius:16px;padding:12px 16px;box-shadow:inset 0 0 0 2px #0f5f7a}
+.label{color:var(--muted);font-size:14px}
+.big{font-size:34px;font-weight:800;line-height:1.1}
+.bar{height:14px;border-radius:99px;background:#022233;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--coral),var(--accent));transition:width .3s}
+.row{display:flex;justify-content:space-between;gap:10px}
+.keys{font-size:14px;color:var(--muted);margin:0;padding-left:18px}
+.keys b{color:var(--ink)}
+.combo{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:clamp(28px,6vw,48px);font-weight:800;color:#fff;text-shadow:0 3px 0 var(--coral);pointer-events:none;opacity:0;transition:opacity .2s}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Coral Cascade</h1>
+  <p>Line up three sea creatures to fill the reef. Beat three tides before your moves run out.</p>
+</header>
+<main>
+  <div class="tank">
+    <canvas id="cv" tabindex="0" aria-label="Game board. Use arrow keys to move, Space to pick up a creature, then an arrow to swap."></canvas>
+    <div class="combo" id="combo"></div>
+    <div class="overlay show" id="ov">
+      <h2 id="ovT">Coral Cascade</h2>
+      <p id="ovP">Swap neighbouring creatures to make rows of three or more. Chains score bonus points. Reach the target score for each tide before your moves run out.</p>
+      <button id="ovB">Dive in</button>
+    </div>
+  </div>
+  <aside>
+    <div class="card"><div class="label">Tide</div><div class="big" id="lvl">1 of 3</div></div>
+    <div class="card">
+      <div class="row"><div><div class="label">Score</div><div class="big" id="sc">0</div></div><div style="text-align:right"><div class="label">Target</div><div class="big" id="tg">0</div></div></div>
+      <div class="bar"><i id="pb"></i></div>
+    </div>
+    <div class="card"><div class="label">Moves left</div><div class="big" id="mv">0</div></div>
+    <div class="card">
+      <div class="label">Controls</div>
+      <ul class="keys">
+        <li><b>Arrow keys</b> move the cursor</li>
+        <li><b>Space</b> or <b>Enter</b> picks up a creature, then an <b>arrow</b> swaps it</li>
+        <li><b>H</b> shows a hint, <b>R</b> restarts the tide</li>
+        <li>Mouse: click two neighbours, or drag</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+<script>
+{
+const N=8, TYPES=6;
+const LEVELS=[{target:900,moves:20},{target:1600,moves:22},{target:2400,moves:24}];
+const COLORS=['#ff7a3d','#ff6fae','#f4f1e6','#38e0a8','#b07cff','#4fb3ff'];
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const ov=$('ov'), ovT=$('ovT'), ovP=$('ovP'), ovB=$('ovB'), comboEl=$('combo');
+let grid=[], level=0, score=0, moves=0, state='menu', cur={r:3,c:3}, sel=null, combo=0, hint=null, hintT=0, pending=null, clearT=0, t=0, size=0, cell=0, bubbles=[], parts=[];
+let audio=null;
+
+function beep(f,d=0.08,type='triangle',v=0.06){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,audio.currentTime);g.gain.exponentialRampToValueAtTime(0.0001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+
+const rnd=n=>Math.floor(Math.random()*n);
+function tile(t,r,c,y){return {t,r,c,x:c,y:y??r,s:1,die:false}}
+
+function makeBoard(){
+  do{
+    grid=[];
+    for(let r=0;r<N;r++){grid[r]=[];for(let c=0;c<N;c++){let t;do{t=rnd(TYPES)}while((c>1&&grid[r][c-1].t===t&&grid[r][c-2].t===t)||(r>1&&grid[r-1][c].t===t&&grid[r-2][c].t===t));grid[r][c]=tile(t,r,c,r-N-1)}}
+  }while(!findMove());
+}
+
+function findMatches(){
+  const m=new Set(); let groups=[];
+  for(let r=0;r<N;r++){let run=1;for(let c=1;c<=N;c++){if(c<N&&grid[r][c]&&grid[r][c-1]&&grid[r][c].t===grid[r][c-1].t)run++;else{if(run>=3){groups.push(run);for(let k=c-run;k<c;k++)m.add(r*N+k)}run=1}}}
+  for(let c=0;c<N;c++){let run=1;for(let r=1;r<=N;r++){if(r<N&&grid[r][c]&&grid[r-1][c]&&grid[r][c].t===grid[r-1][c].t)run++;else{if(run>=3){groups.push(run);for(let k=r-run;k<r;k++)m.add(k*N+c)}run=1}}}
+  return {cells:[...m],groups};
+}
+
+function swapCells(a,b){const ta=grid[a.r][a.c],tb=grid[b.r][b.c];grid[a.r][a.c]=tb;grid[b.r][b.c]=ta;tb.r=a.r;tb.c=a.c;ta.r=b.r;ta.c=b.c}
+
+function findMove(){
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)for(const [dr,dc] of [[0,1],[1,0]]){
+    const r2=r+dr,c2=c+dc; if(r2>=N||c2>=N)continue;
+    swapCells({r,c},{r:r2,c:c2}); const ok=findMatches().cells.length>0; swapCells({r,c},{r:r2,c:c2});
+    if(ok)return [{r,c},{r:r2,c:c2}];
+  }
+  return null;
+}
+
+function startLevel(i){
+  level=i; score=0; moves=LEVELS[i].moves; sel=null; hint=null; combo=0;
+  makeBoard(); state='fall'; pending='settle'; ov.classList.remove('show'); cv.focus(); hud();
+}
+
+function hud(){
+  const L=LEVELS[level];
+  $('lvl').textContent=(level+1)+' of '+LEVELS.length;
+  $('sc').textContent=score.toLocaleString();
+  $('tg').textContent=L.target.toLocaleString();
+  $('mv').textContent=moves;
+  $('pb').style.width=Math.min(100,score/L.target*100)+'%';
+}
+
+function adjacent(a,b){return Math.abs(a.r-b.r)+Math.abs(a.c-b.c)===1}
+
+function trySwap(a,b){
+  if(state!=='idle'||!adjacent(a,b))return;
+  hint=null; sel=null; swapCells(a,b); beep(440,.06);
+  state='swap'; pending={a,b};
+}
+
+function settled(){
+  let ok=true;
+  for(const row of grid)for(const T of row){if(!T)continue;if(Math.abs(T.x-T.c)>0.01||Math.abs(T.y-T.r)>0.01){ok=false}}
+  return ok;
+}
+
+function resolve(){
+  const {cells,groups}=findMatches();
+  if(!cells.length){combo=0;afterTurn();return}
+  combo++;
+  let pts=0; for(const g of groups)pts+=g*10*(g>=5?3:g===4?2:1);
+  pts*=combo; score+=pts; hud();
+  for(const k of cells){const T=grid[Math.floor(k/N)][k%N];T.die=true;for(let i=0;i<6;i++)parts.push({x:T.c+.5,y:T.r+.5,vx:(Math.random()-.5)*.12,vy:(Math.random()-.5)*.12-.03,l:1,col:COLORS[T.t]})}
+  beep(520+combo*90,.12,'sine',.07);
+  if(combo>1){comboEl.textContent='Chain x'+combo+'!';comboEl.style.opacity=1;setTimeout(()=>comboEl.style.opacity=0,700)}
+  state='clear'; clearT=0;
+}
+
+function collapse(){
+  for(let c=0;c<N;c++){
+    let w=N-1;
+    for(let r=N-1;r>=0;r--){const T=grid[r][c];if(!T.die){grid[w][c]=T;T.r=w;w--}}
+    let spawn=-1;
+    for(let r=w;r>=0;r--){grid[r][c]=tile(rnd(TYPES),r,c,spawn);spawn--}
+  }
+  state='fall'; pending='resolve';
+}
+
+function afterTurn(){
+  const L=LEVELS[level];
+  if(score>=L.target){
+    state='over'; beep(660,.15);setTimeout(()=>beep(880,.2),150);
+    if(level===LEVELS.length-1) show('The reef is glowing!','You cleared all three tides with '+moves+' moves to spare on the last one. Final score '+score.toLocaleString()+'.','Play again',()=>startLevel(0));
+    else show('Tide '+(level+1)+' cleared!','Score '+score.toLocaleString()+' with '+moves+' moves left. The next tide asks for more.','Next tide',()=>startLevel(level+1));
+    return;
+  }
+  if(moves<=0){
+    state='over'; beep(300,.2,'sawtooth',.05);setTimeout(()=>beep(200,.3,'sawtooth',.05),180);
+    show('Out of moves','You reached '+score.toLocaleString()+' of '+L.target.toLocaleString()+' points. The tide went out before the reef filled up.','Try again',()=>startLevel(level));
+    return;
+  }
+  if(!findMove()){
+    comboEl.textContent='Reshuffle!';comboEl.style.opacity=1;setTimeout(()=>comboEl.style.opacity=0,800);
+    do{const all=grid.flat().map(T=>T.t);for(const T of grid.flat()){T.t=all.splice(rnd(all.length),1)[0];T.y-=N}}while(findMatches().cells.length||!findMove());
+    state='fall'; pending='settle'; return;
+  }
+  state='idle';
+}
+
+let ovAction=null;
+function show(title,text,btn,fn){ovT.textContent=title;ovP.textContent=text;ovB.textContent=btn;ovAction=fn;ov.classList.add('show');setTimeout(()=>ovB.focus(),50)}
+ovB.onclick=()=>{const f=ovAction||(()=>startLevel(0));ovAction=null;f()};
+
+function update(dt){
+  t+=dt;
+  const sp=Math.min(1,dt*14), fall=dt*12;
+  for(const row of grid)for(const T of row){if(!T)continue;
+    T.x+=(T.c-T.x)*sp; if(Math.abs(T.c-T.x)<.01)T.x=T.c;
+    if(state==='fall'||T.y>T.r){ if(T.y<T.r)T.y=Math.min(T.r,T.y+fall); else {T.y+=(T.r-T.y)*sp; if(Math.abs(T.r-T.y)<.01)T.y=T.r} }
+    else {T.y+=(T.r-T.y)*sp; if(Math.abs(T.r-T.y)<.01)T.y=T.r}
+    if(T.die)T.s=Math.max(0,T.s-dt*5);
+  }
+  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.004;p.l-=dt*1.6}
+  parts=parts.filter(p=>p.l>0);
+  if(state==='swap'&&settled()){
+    if(findMatches().cells.length){moves--;hud();combo=0;resolve()}
+    else{swapCells(pending.a,pending.b);beep(200,.08,'square',.03);state='swapback'}
+  } else if(state==='swapback'&&settled()){state='idle'}
+  else if(state==='clear'){clearT+=dt;if(clearT>.22)collapse()}
+  else if(state==='fall'&&settled()){if(pending==='resolve')resolve();else{state='idle';afterTurn()}}
+  if(hintT>0)hintT-=dt;
+}
+
+/* drawing */
+function resize(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;size=r.width;cv.width=Math.round(size*d);cv.height=Math.round(size*d);ctx.setTransform(d,0,0,d,0,0);cell=size/N}
+const ro=new ResizeObserver(resize);ro.observe(cv);
+
+for(let i=0;i<24;i++)bubbles.push({x:Math.random(),y:Math.random(),r:1+Math.random()*3,v:.02+Math.random()*.05});
+
+function star(x,y,R,r,n,rot=0){ctx.beginPath();for(let i=0;i<n*2;i++){const a=rot+i*Math.PI/n-Math.PI/2,rr=i%2?r:R;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath()}
+
+function drawCreature(type,x,y,s,wob){
+  const R=cell*.38*s; if(R<=0)return;
+  ctx.save(); ctx.translate(x,y);
+  const col=COLORS[type];
+  ctx.lineWidth=Math.max(1.5,cell*.04); ctx.strokeStyle='rgba(0,0,0,.35)';
+  ctx.fillStyle=col;
+  if(type===0){ // starfish
+    ctx.rotate(wob*.15); star(0,0,R*1.05,R*.45,5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='rgba(255,230,180,.8)'; for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2;ctx.beginPath();ctx.arc(Math.cos(a)*R*.5,Math.sin(a)*R*.5,R*.09,0,7);ctx.fill()}
+  } else if(type===1){ // scallop shell
+    ctx.beginPath(); ctx.moveTo(0,R*.9); ctx.lineTo(-R*.95,-R*.2); ctx.quadraticCurveTo(0,-R*1.35,R*.95,-R*.2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle='rgba(120,20,70,.45)'; for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(0,R*.85);ctx.lineTo(i*R*.38,-R*.75+Math.abs(i)*R*.18);ctx.stroke()}
+    ctx.fillStyle='#ff9fc8'; ctx.fillRect(-R*.3,R*.7,R*.6,R*.25);
+  } else if(type===2){ // pearl
+    const g=ctx.createRadialGradient(-R*.3,-R*.35,R*.1,0,0,R); g.addColorStop(0,'#ffffff'); g.addColorStop(.6,'#efe8da'); g.addColorStop(1,'#b8b0c8');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(0,0,R*.85,0,7); ctx.fill(); ctx.stroke();
+  } else if(type===3){ // sea turtle shell / sea glass hexagon
+    ctx.rotate(wob*.1); ctx.beginPath(); for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx.lineTo(Math.cos(a)*R*.95,Math.sin(a)*R*.95)} ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.35)'; ctx.beginPath(); for(let i=0;i<6;i++){const a=i*Math.PI/3;ctx.lineTo(Math.cos(a)*R*.5,Math.sin(a)*R*.5)} ctx.closePath(); ctx.fill();
+  } else if(type===4){ // urchin
+    ctx.rotate(t*.6+wob*.2); star(0,0,R*1.05,R*.62,12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#d9b8ff'; ctx.beginPath(); ctx.arc(0,0,R*.42,0,7); ctx.fill();
+  } else { // little fish
+    ctx.translate(Math.sin(t*3+wob*5)*R*.06,0);
+    ctx.beginPath(); ctx.ellipse(-R*.1,0,R*.72,R*.5,0,0,7); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(R*.5,0); ctx.lineTo(R*1,-R*.45); ctx.lineTo(R*1,R*.45); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(-R*.45,-R*.1,R*.16,0,7); ctx.fill();
+    ctx.fillStyle='#032'; ctx.beginPath(); ctx.arc(-R*.48,-R*.1,R*.08,0,7); ctx.fill();
+  }
+  if(type!==2){ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.ellipse(-R*.3,-R*.4,R*.22,R*.1,-.6,0,7);ctx.fill()}
+  ctx.restore();
+}
+
+function draw(){
+  if(!size)return;
+  ctx.clearRect(0,0,size,size);
+  // sandy checker
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){ctx.fillStyle=(r+c)%2?'#06455f':'#0a5370';ctx.fillRect(c*cell,r*cell,cell,cell)}
+  // light rays
+  ctx.save();ctx.globalAlpha=.06;ctx.fillStyle='#bff';for(let i=0;i<4;i++){const x=((t*.02+i*.27)%1.2-.1)*size;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+size*.08,0);ctx.lineTo(x-size*.1,size);ctx.lineTo(x-size*.2,size);ctx.fill()}ctx.restore();
+  // bubbles
+  ctx.strokeStyle='rgba(200,250,255,.35)';ctx.lineWidth=1;for(const b of bubbles){b.y-=b.v*.016;if(b.y<-.05){b.y=1.05;b.x=Math.random()}ctx.beginPath();ctx.arc(b.x*size+Math.sin(t+b.y*9)*4,b.y*size,b.r,0,7);ctx.stroke()}
+  ctx.save(); ctx.beginPath(); ctx.rect(0,0,size,size); ctx.clip();
+  // hint glow
+  if(hint&&hintT>0){for(const h of hint){ctx.fillStyle='rgba(255,179,71,'+(.25+.2*Math.sin(t*8))+')';ctx.fillRect(h.c*cell+3,h.r*cell+3,cell-6,cell-6)}}
+  if(sel){ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(sel.c*cell,sel.r*cell,cell,cell)}
+  for(const row of grid)for(const T of row){if(!T)continue;const bob=state==='idle'?Math.sin(t*2+T.c*.7+T.r)*cell*.02:0;drawCreature(T.t,(T.x+.5)*cell,(T.y+.5)*cell+bob,T.s*(sel&&sel.r===T.r&&sel.c===T.c?1.1+Math.sin(t*10)*.05:1),T.c+T.r)}
+  for(const p of parts){ctx.globalAlpha=Math.max(0,p.l);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x*cell,p.y*cell,cell*.06,0,7);ctx.fill()}
+  ctx.globalAlpha=1; ctx.restore();
+  if(state!=='menu'&&state!=='over'){ctx.strokeStyle=sel?'#ffffff':'#ffb347';ctx.lineWidth=3;ctx.setLineDash(sel?[]:[8,5]);ctx.lineDashOffset=-t*20;ctx.strokeRect(cur.c*cell+2.5,cur.r*cell+2.5,cell-5,cell-5);ctx.setLineDash([])}
+}
+
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(loop)}
+
+/* input */
+const DIRS={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],w:[-1,0],s:[1,0],a:[0,-1],d:[0,1]};
+window.addEventListener('keydown',e=>{
+  if(state==='menu'||state==='over'){if((e.key==='Enter'||e.key===' ')&&document.activeElement!==ovB){e.preventDefault();ovB.click()}return}
+  const k=e.key.length===1?e.key.toLowerCase():e.key;
+  if(DIRS[k]){e.preventDefault();const [dr,dc]=DIRS[k];const n={r:cur.r+dr,c:cur.c+dc};if(n.r<0||n.r>=N||n.c<0||n.c>=N)return;
+    if(sel){trySwap(sel,n);cur=n;sel=null}else{cur=n;beep(700,.03,'sine',.02)}return}
+  if(k===' '||k==='Enter'){e.preventDefault();if(state!=='idle')return;sel=sel?null:{...cur};beep(sel?600:400,.05);return}
+  if(k==='Escape'){sel=null;return}
+  if(k==='h'&&state==='idle'){hint=findMove();hintT=2;return}
+  if(k==='r'){startLevel(level)}
+});
+let drag=null;
+function cellAt(e){const r=cv.getBoundingClientRect();return {c:Math.floor((e.clientX-r.left)/r.width*N),r:Math.floor((e.clientY-r.top)/r.height*N)}}
+cv.addEventListener('pointerdown',e=>{if(state!=='idle')return;const p=cellAt(e);if(p.r<0||p.r>=N||p.c<0||p.c>=N)return;cur=p;
+  if(sel&&adjacent(sel,p)){trySwap(sel,p);return}
+  sel=(sel&&sel.r===p.r&&sel.c===p.c)?null:p;drag={...p,x:e.clientX,y:e.clientY};});
+cv.addEventListener('pointermove',e=>{if(!drag||state!=='idle')return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.max(Math.abs(dx),Math.abs(dy))<cell*.45)return;
+  const o={r:drag.r,c:drag.c},n=Math.abs(dx)>Math.abs(dy)?{r:o.r,c:o.c+Math.sign(dx)}:{r:o.r+Math.sign(dy),c:o.c};drag=null;if(n.r>=0&&n.r<N&&n.c>=0&&n.c<N){trySwap(o,n);cur=n}});
+window.addEventListener('pointerup',()=>drag=null);
+
+makeBoard(); hud(); requestAnimationFrame(loop);
+window.__game={get state(){return state},get score(){return score},get moves(){return moves},findMove,trySwap,startLevel,LEVELS};
+}
+</script>
+</body>
+</html>
